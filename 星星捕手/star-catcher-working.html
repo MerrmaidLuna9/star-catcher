@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星星捕手</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui, sans-serif;}
+html,body{
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#050c2b;
+  color:#fff;
+}
+
+#phone-screen{
+  position:relative;
+  width:min(100vw, 393px);
+  height:min(100vh, 852px);
+  margin:0 auto;
+  overflow:hidden;
+  background:#050c2b url('assets/bg-night.png') no-repeat center center;
+  background-size:cover;
+}
+
+.rule-btn{
+  position:absolute;
+  top:20px;
+  right:20px;
+  width:54px;
+  height:54px;
+  border-radius:50%;
+  background:#ffe644;
+  border:none;
+  color:#111;
+  font-size:18px;
+  font-weight:bold;
+  z-index:999;
+  cursor:pointer;
+}
+
+.rule-modal{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,0.65);
+  z-index:1000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+}
+.modal-box{
+  width:300px;
+  padding:24px;
+  background:#111a38;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,0.2);
+}
+.modal-box h3{margin-bottom:16px;text-align:center;}
+.modal-box p{line-height:1.7;margin-bottom:8px;font-size:15px;}
+.close-modal{
+  margin-top:16px;
+  width:100%;
+  padding:8px 0;
+  border-radius:8px;
+  border:none;
+  background:#344b94;
+  color:white;
+  cursor:pointer;
+}
+
+#home-page{
+  width:100%;
+  height:100%;
+  position:relative;
+}
+.title{
+  position:absolute;
+  top:12vh;
+  width:100%;
+  text-align:center;
+  font-size:36px;
+  font-weight:bold;
+}
+
+.start-star{
+  position:absolute;
+  width:90px;
+  height:90px;
+  cursor:pointer;
+}
+.start-star img{width:100%;height:100%;}
+
+#game-page{
+  display:none;
+  width:100%;
+  height:100%;
+  position:relative;
+}
+.game-info{
+  position:absolute;
+  top:16px;
+  left:16px;
+  z-index:100;
+  font-size:15px;
+  line-height:1.6;
+  background:rgba(5,18,54,0.45);
+  border-radius:14px;
+  padding:10px 14px;
+}
+
+.game-star{
+  position:absolute;
+  cursor:pointer;
+  transform:translate(-50%,-50%);
+}
+.game-star img{width:100%;height:100%;}
+.star-yellow{width:58px;height:58px;}
+.star-pink{width:52px;height:52px;}
+.star-blue{width:46px;height:46px;}
+
+.float-score{
+  position:absolute;
+  font-weight:bold;
+  pointer-events:none;
+  animation:floatUp 0.7s forwards;
+}
+@keyframes floatUp{
+  0%{opacity:1;transform:translateY(0);}
+  100%{opacity:0;transform:translateY(-40px);}
+}
+
+#result-page{
+  display:none;
+  width:100%;
+  height:100%;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  font-size:20px;
+  text-align:center;
+}
+.restart-btn{
+  margin-top:12px;
+  padding:10px 22px;
+  border:none;
+  border-radius:9px;
+  background:#344b94;
+  color:#fff;
+  font-size:17px;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+<div id="phone-screen">
+  <button class="rule-btn" id="openRule">规则</button>
+
+  <div class="rule-modal" id="ruleModal">
+    <div class="modal-box">
+      <h3>游戏规则</h3>
+      <p>黄色星星：+1分，停留5秒</p>
+      <p>粉色星星：+3分，停留1.5秒</p>
+      <p>蓝色星星：+5分，停留3.5秒</p>
+      <p>一局时长：30秒</p>
+      <button class="close-modal" id="closeRule">关闭</button>
+    </div>
+  </div>
+
+  <div id="home-page">
+    <div class="title">星星捕手</div>
+    <div class="start-star" id="startStar">
+      <img src="assets/start-star.png" alt="开始游戏">
+    </div>
+  </div>
+
+  <div id="game-page">
+    <div class="game-info">
+      <div>剩余时间：<span id="time-left">30</span> s</div>
+      <div>总分：<span id="total-score">0</span></div>
+      <div>黄星：<span id="cnt-yellow">0</span></div>
+      <div>粉星：<span id="cnt-pink">0</span></div>
+      <div>蓝星：<span id="cnt-blue">0</span></div>
+    </div>
+  </div>
+
+  <div id="result-page">
+    <div>本局结束</div>
+    <div>总分：<span id="res-score">0</span></div>
+    <div>黄星捕获：<span id="res-y">0</span></div>
+    <div>粉星捕获：<span id="res-p">0</span></div>
+    <div>蓝星捕获：<span id="res-b">0</span></div>
+    <div id="res-comment"></div>
+    <button class="restart-btn" id="restartBtn">再来一局</button>
+  </div>
+</div>
+
+<script>
+const phoneScreen = document.getElementById('phone-screen');
+const homePage = document.getElementById('home-page');
+const gamePage = document.getElementById('game-page');
+const resultPage = document.getElementById('result-page');
+const startStar = document.getElementById('startStar');
+const ruleModal = document.getElementById('ruleModal');
+const openRule = document.getElementById('openRule');
+const closeRule = document.getElementById('closeRule');
+
+let score = 0;
+let cntY = 0, cntP = 0, cntB = 0;
+let gameTimer = null;
+const GAME_DURATION = 30;
+const MAX_STARS = 20;
+
+const starConfig = [
+  {cls:'star-yellow', add:1, stay:5000, img:'assets/star-yellow.png'},
+  {cls:'star-pink', add:3, stay:1500, img:'assets/star-pink.png'},
+  {cls:'star-blue', add:5, stay:3500, img:'assets/star-blue.png'}
+];
+
+function getRandomPos(){
+  const w = phoneScreen.clientWidth || 393;
+  const h = phoneScreen.clientHeight || 852;
+  let x,y;
+  do{
+    x = Math.random()*(w-120)+20;
+    y = Math.random()*(h-120)+20;
+  }while(x < 150 && y < 110);
+  return {x,y};
+}
+
+function resetStartStar(){
+  const pos = getRandomPos();
+  startStar.style.left = pos.x + 'px';
+  startStar.style.top = pos.y + 'px';
+}
+resetStartStar();
+
+openRule.onclick = ()=> ruleModal.style.display = 'flex';
+closeRule.onclick = ()=> ruleModal.style.display = 'none';
+
+function createStar(){
+  if(gamePage.style.display === 'none') return;
+
+  const cfg = starConfig[Math.floor(Math.random()*starConfig.length)];
+  const pos = getRandomPos();
+  const s = document.createElement('div');
+  s.className = 'game-star ' + cfg.cls;
+  s.style.left = pos.x + 'px';
+  s.style.top = pos.y + 'px';
+
+  const img = document.createElement('img');
+  img.src = cfg.img;
+  img.alt = '星星';
+  s.appendChild(img);
+  gamePage.appendChild(s);
+
+  let caught = false;
+  const lifeTimer = setTimeout(()=>{
+    if(!caught && s.parentNode){
+      s.remove();
+      createStar();
+    }
+  }, cfg.stay);
+
+  s.onclick = (e)=>{
+    e.stopPropagation();
+    if(caught) return;
+    caught = true;
+    clearTimeout(lifeTimer);
+
+    score += cfg.add;
+    if(cfg.add===1) cntY++;
+    if(cfg.add===3) cntP++;
+    if(cfg.add===5) cntB++;
+    updateInfo();
+
+    const float = document.createElement('div');
+    float.className = 'float-score';
+    float.innerText = '+' + cfg.add;
+    float.style.left = pos.x + 'px';
+    float.style.top = pos.y + 'px';
+    gamePage.appendChild(float);
+    setTimeout(()=>float.remove(),700);
+
+    s.remove();
+    setTimeout(()=>{
+      if(gamePage.style.display !== 'none') createStar();
+    },1000);
+  };
+}
+
+function updateInfo(){
+  document.getElementById('total-score').innerText = score;
+  document.getElementById('cnt-yellow').innerText = cntY;
+  document.getElementById('cnt-pink').innerText = cntP;
+  document.getElementById('cnt-blue').innerText = cntB;
+}
+
+startStar.onclick = ()=>{
+  homePage.style.display = 'none';
+  gamePage.style.display = 'block';
+  score = 0; cntY=0; cntP=0; cntB=0;
+  updateInfo();
+
+  for(let i=0;i<MAX_STARS;i++) createStar();
+
+  let t = GAME_DURATION;
+  document.getElementById('time-left').innerText = t;
+  gameTimer = setInterval(()=>{
+    t--;
+    document.getElementById('time-left').innerText = t;
+    if(t<=0){
+      clearInterval(gameTimer);
+      gamePage.style.display = 'none';
+      resultPage.style.display = 'flex';
+      document.getElementById('res-score').innerText = score;
+      document.getElementById('res-y').innerText = cntY;
+      document.getElementById('res-p').innerText = cntP;
+      document.getElementById('res-b').innerText = cntB;
+      document.getElementById('res-comment').innerText =
+        score>=30 ? '太棒啦！' : score>=15 ? '不错哦' : '继续加油！';
+    }
+  },1000);
+};
+
+document.getElementById('restartBtn').onclick = ()=>{
+  clearInterval(gameTimer);
+  gamePage.querySelectorAll('.game-star, .float-score').forEach(el => el.remove());
+  resultPage.style.display = 'none';
+  homePage.style.display = 'block';
+  resetStartStar();
+};
+</script>
+</body>
+</html>
